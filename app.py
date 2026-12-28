@@ -1,52 +1,50 @@
-import base64
-import hmac
-from pathlib import Path
+import requests
 import streamlit as st
 
-def glass():
-    photo = Path(__file__).with_name("background.jpg")
-    if photo.exists():
-        data = base64.b64encode(photo.read_bytes()).decode()
-        background = f'url("data:image/jpeg;base64,{data}")'
-    else:
-        background = "linear-gradient(135deg, #14532d, #3f6212, #052e16)"
-    st.html(f"""<style>
-    .stApp {{ background: {background} center / cover fixed; }}
-    [data-testid="stHeader"] {{ background: transparent; }}
-    [data-testid="stMainBlockContainer"], [data-testid="stSidebar"] {{
-        background: rgba(20, 45, 30, 0.45);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-    }}
-    [data-testid="stMainBlockContainer"] {{
-        border-radius: 24px;
-        margin-top: 4rem;
-        margin-bottom: 2rem;
-        padding: 2rem;
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
-    }}
-    [data-testid="stForm"], [data-testid="stMetric"] {{
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        border-radius: 16px;
-        padding: 16px;
-    }}
-    .stButton button, .stFormSubmitButton button {{ border-radius: 12px; }}
-    </style>""")
+st.set_page_config(page_title="Smart Shop", layout="wide")
+import auth
+auth.check()
+URL = st.secrets["SUPABASE_URL"].rstrip("/") + "/rest/v1/"
+HEAD = {"apikey": st.secrets["SUPABASE_KEY"]}
 
-def check():
-    glass()
-    if st.session_state.get("logged_in"):
-        return
-    st.title("Shop login")
-    with st.form("login"):
-        password = st.text_input("Password", type="password")
-        sent = st.form_submit_button("Log in")
-    if sent:
-        real = st.secrets.get("APP_PASSWORD", "")
-        if real and hmac.compare_digest(password.encode(), real.encode()):
-            st.session_state.logged_in = True
+def api(method, path, **kwargs):
+    r = requests.request(method, URL + path, headers=HEAD, timeout=20, **kwargs)
+    if not r.ok:
+        st.error(r.text)
+        st.stop()
+    return r.json() if r.text else []
+
+st.title("Products")
+products = api("GET", "products?select=*&order=name")
+st.dataframe(products, hide_index=True,
+             column_order=["code", "name", "category", "cost_price", "selling_price"])
+
+st.subheader("Add product")
+suppliers = {s["name"]: s["id"] for s in api("GET", "suppliers?select=id,name")}
+with st.form("add", clear_on_submit=True):
+    name = st.text_input("Product name")
+    category = st.text_input("Category")
+    code = st.text_input("QR / barcode number (optional)")
+    cost = st.number_input("Cost price", min_value=0.0)
+    price = st.number_input("Selling price", min_value=0.0)
+    supplier = st.selectbox("Supplier", list(suppliers))
+    if st.form_submit_button("Add product"):
+        if not name.strip() or price <= 0:
+            st.warning("Enter a name and a selling price.")
+        else:
+            api("POST", "products", json={
+                "name": name.strip(), "category": category.strip(),
+                "code": code.strip() or None, "cost_price": cost,
+                "selling_price": price, "supplier_id": suppliers.get(supplier)})
             st.rerun()
-        st.error("Wrong password")
-    st.stop()
+
+if products:
+    st.subheader("Change price")
+    by_name = {p["name"]: p for p in products}
+    item = by_name[st.selectbox("Product", list(by_name))]
+    new_price = st.number_input("New selling price", min_value=0.0,
+                                value=float(item["selling_price"]),
+                                key=f"price_{item['id']}")
+    if st.button("Save price"):
+        api("PATCH", f"products?id=eq.{item['id']}", json={"selling_price": new_price})
+        st.rerun()

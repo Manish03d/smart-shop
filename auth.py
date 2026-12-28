@@ -1,33 +1,42 @@
+import base64
 import hmac
+from pathlib import Path
 import streamlit as st
 
-GLASS = """
-<style>
-.stApp {
-    background: linear-gradient(135deg, #0f172a, #4c1d95 50%, #0e7490);
-    background-attachment: fixed;
-}
-[data-testid="stHeader"] { background: transparent; }
-[data-testid="stSidebar"], [data-testid="stForm"], [data-testid="stMetric"] {
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-}
-[data-testid="stForm"], [data-testid="stMetric"] {
-    border-radius: 18px;
-    padding: 16px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-}
-.stButton button, .stFormSubmitButton button, .stLinkButton a {
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-}
-</style>
-"""
+def glass():
+    photo = Path(__file__).with_name("background.jpg")
+    if photo.exists():
+        data = base64.b64encode(photo.read_bytes()).decode()
+        background = f'url("data:image/jpeg;base64,{data}")'
+    else:
+        background = "linear-gradient(135deg, #14532d, #3f6212, #052e16)"
+    st.html(f"""<style>
+    .stApp {{ background: {background} center / cover fixed; }}
+    [data-testid="stHeader"] {{ background: transparent; }}
+    [data-testid="stMainBlockContainer"], [data-testid="stSidebar"] {{
+        background: rgba(20, 45, 30, 0.45);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+    }}
+    [data-testid="stMainBlockContainer"] {{
+        border-radius: 24px;
+        margin-top: 4rem;
+        margin-bottom: 2rem;
+        padding: 2rem;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }}
+    [data-testid="stForm"], [data-testid="stMetric"] {{
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 16px;
+        padding: 16px;
+    }}
+    .stButton button, .stFormSubmitButton button {{ border-radius: 12px; }}
+    </style>""")
 
 def check():
-    st.html(GLASS)
+    glass()
     if st.session_state.get("logged_in"):
         return
     st.title("Shop login")
