@@ -1,6 +1,7 @@
 import base64
 import hmac
 from pathlib import Path
+import requests
 import streamlit as st
 
 def glass():
@@ -59,6 +60,7 @@ def login_page():
         st.error("Wrong username or password")
 
 def check():
+    st.session_state.setdefault("http", requests.Session())
     glass()
     if not st.session_state.get("logged_in"):
         login_page()

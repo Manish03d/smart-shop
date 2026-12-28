@@ -12,7 +12,7 @@ ss = st.session_state
 ss.setdefault("cart", {})
 
 def api(method, path, **kwargs):
-    r = requests.request(method, URL + path, headers=HEAD, timeout=20, **kwargs)
+    r = st.session_state.http.request(method, URL + path, headers=HEAD, timeout=20, **kwargs)
     if not r.ok:
         st.error(r.json().get("message", r.text))
         st.stop()

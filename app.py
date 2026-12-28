@@ -8,7 +8,7 @@ URL = st.secrets["SUPABASE_URL"].rstrip("/") + "/rest/v1/"
 HEAD = {"apikey": st.secrets["SUPABASE_KEY"]}
 
 def api(method, path, **kwargs):
-    r = requests.request(method, URL + path, headers=HEAD, timeout=20, **kwargs)
+    r = st.session_state.http.request(method, URL + path, headers=HEAD, timeout=20, **kwargs)
     if not r.ok:
         st.error(r.text)
         st.stop()

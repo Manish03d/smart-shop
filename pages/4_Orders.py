@@ -12,7 +12,7 @@ IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 today = datetime.datetime.now(IST).date().isoformat()
 
 def api(method, path, **kwargs):
-    r = requests.request(method, URL + path, headers=HEAD, timeout=20, **kwargs)
+    r = st.session_state.http.request(method, URL + path, headers=HEAD, timeout=20, **kwargs)
     if not r.ok:
         st.error(r.text)
         st.stop()

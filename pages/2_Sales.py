@@ -15,7 +15,7 @@ day = st.date_input("Date", datetime.datetime.now(IST).date(), format="DD/MM/YYY
 start = datetime.datetime.combine(day, datetime.time(), IST)
 end = start + datetime.timedelta(days=1)
 
-r = requests.get(URL + "bills", headers=HEAD, timeout=20, params=[
+r = st.session_state.http.get(URL + "bills", headers=HEAD, timeout=20, params=[
     ("select", "id,created_at,payment_type,total"),
     ("created_at", f"gte.{start.isoformat()}"),
     ("created_at", f"lt.{end.isoformat()}"),
@@ -52,7 +52,7 @@ if bills:
                         format_func=lambda i: f"Bill {i} - ₹{totals[i]}")
     sure = st.checkbox("Money refunded and goods returned", key=f"sure_{pick}")
     if st.button("Cancel bill", disabled=not (pick and sure)):
-        r = requests.post(URL + "rpc/cancel_bill", headers=HEAD,
+        r = st.session_state.http.post(URL + "rpc/cancel_bill", headers=HEAD,
                           json={"p_bill": pick}, timeout=20)
         if r.ok:
             st.rerun()

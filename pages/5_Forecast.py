@@ -17,7 +17,7 @@ FILE = "sales_sample.csv"
 FEATURES = ["product_id", "weekday", "day", "month", "recent"]
 
 def get(path):
-    r = requests.get(URL + path, headers=HEAD, timeout=20)
+    r = st.session_state.http.get(URL + path, headers=HEAD, timeout=20)
     if not r.ok:
         st.error(r.text)
         st.stop()
