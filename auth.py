@@ -35,18 +35,34 @@ def glass():
     .stButton button, .stFormSubmitButton button {{ border-radius: 12px; }}
     </style>""")
 
-def check():
-    glass()
-    if st.session_state.get("logged_in"):
-        return
-    st.title("Shop login")
+def login_page():
+    # hide the menu and show a small centred card until the user logs in
+    st.html("""<style>
+    [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
+    [data-testid="stExpandSidebarButton"] { display: none; }
+    [data-testid="stMainBlockContainer"] { max-width: 460px; margin-top: 12vh; }
+    </style>""")
+    st.title("Smart Shop")
+    st.caption("Sign in to continue")
     with st.form("login"):
+        username = st.text_input("Username")
         password = st.text_input("Password", type="password")
-        sent = st.form_submit_button("Log in")
+        sent = st.form_submit_button("Log in", type="primary", width="stretch")
     if sent:
-        real = st.secrets.get("APP_PASSWORD", "")
-        if real and hmac.compare_digest(password.encode(), real.encode()):
+        real_user = st.secrets.get("APP_USER", "")
+        real_password = st.secrets.get("APP_PASSWORD", "")
+        user_ok = hmac.compare_digest(username.strip().encode(), real_user.encode())
+        password_ok = hmac.compare_digest(password.encode(), real_password.encode())
+        if real_user and real_password and user_ok and password_ok:
             st.session_state.logged_in = True
             st.rerun()
-        st.error("Wrong password")
-    st.stop()
+        st.error("Wrong username or password")
+
+def check():
+    glass()
+    if not st.session_state.get("logged_in"):
+        login_page()
+        st.stop()
+    if st.sidebar.button("Log out"):
+        st.session_state.clear()
+        st.rerun()
