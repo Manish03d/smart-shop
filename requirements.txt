@@ -1,0 +1,7 @@
+streamlit
+requests
+pandas
+numpy
+qrcode[pil]
+xgboost
+scikit-learn
