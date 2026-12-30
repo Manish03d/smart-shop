@@ -68,6 +68,8 @@ def login_page():
             st.session_state.logged_in = True
             st.rerun()
         st.error("Wrong username or password")
+    if "auth" in st.secrets:
+        st.button("Continue with Google", on_click=st.login, width="stretch")
     st.caption("Just looking? No password needed.")
     if st.button("Try demo (view only)", width="stretch"):
         st.session_state.logged_in = True
@@ -77,6 +79,14 @@ def login_page():
 def check():
     st.session_state.setdefault("http", ShopSession())
     glass()
+    google = getattr(st.user, "is_logged_in", False)
+    if google:
+        # anyone can sign in with Google, so only listed emails may make changes
+        owners = [e.lower() for e in st.secrets.get("ALLOWED_EMAILS", [])]
+        email = str(st.user.get("email", "")).lower()
+        verified = st.user.get("email_verified") is True
+        st.session_state.logged_in = True
+        st.session_state.demo = not (verified and email in owners)
     if not st.session_state.get("logged_in"):
         login_page()
         st.stop()
@@ -84,4 +94,7 @@ def check():
         st.sidebar.info("Demo mode: you can look around, but changes are not saved.")
     if st.sidebar.button("Log out"):
         st.session_state.clear()
-        st.rerun()
+        if google:
+            st.logout()
+        else:
+            st.rerun()
