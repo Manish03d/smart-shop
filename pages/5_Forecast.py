@@ -45,7 +45,7 @@ def features(df):
     return df
 
 def train(df):
-    model = XGBRegressor(n_estimators=200, max_depth=4, learning_rate=0.05)
+    model = XGBRegressor(n_jobs=1, n_estimators=200, max_depth=4, learning_rate=0.05)
     return model.fit(df[FEATURES], df.qty)
 
 st.title("Demand forecast")
