@@ -4,6 +4,16 @@ from pathlib import Path
 import requests
 import streamlit as st
 
+class ShopSession(requests.Session):
+    """Reuses the database connection and blocks changes in demo mode."""
+    def request(self, method, url, *args, **kwargs):
+        if st.session_state.get("demo") and method.upper() != "GET":
+            blocked = requests.Response()
+            blocked.status_code = 403
+            blocked._content = b'{"message": "Demo mode: saving is turned off."}'
+            return blocked
+        return super().request(method, url, *args, **kwargs)
+
 def glass():
     photo = Path(__file__).with_name("background.jpg")
     if photo.exists():
@@ -58,13 +68,20 @@ def login_page():
             st.session_state.logged_in = True
             st.rerun()
         st.error("Wrong username or password")
+    st.caption("Just looking? No password needed.")
+    if st.button("Try demo (view only)", width="stretch"):
+        st.session_state.logged_in = True
+        st.session_state.demo = True
+        st.rerun()
 
 def check():
-    st.session_state.setdefault("http", requests.Session())
+    st.session_state.setdefault("http", ShopSession())
     glass()
     if not st.session_state.get("logged_in"):
         login_page()
         st.stop()
+    if st.session_state.get("demo"):
+        st.sidebar.info("Demo mode: you can look around, but changes are not saved.")
     if st.sidebar.button("Log out"):
         st.session_state.clear()
         st.rerun()
